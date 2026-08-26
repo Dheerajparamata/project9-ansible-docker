@@ -1,0 +1,54 @@
+---
+- name: Project 9 - Ansible Docker Deployment
+  hosts: local
+  become: yes
+
+  tasks:
+
+    - name: Install Docker
+      apt:
+        name:
+          - docker.io
+          - python3-docker
+        state: present
+        update_cache: yes
+
+    - name: Start Docker
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Pull Nginx Docker image
+      community.docker.docker_image:
+        name: nginx:latest
+        source: pull
+
+    - name: Create Project 9 webpage
+      copy:
+        content: |
+          <!DOCTYPE html>
+          <html>
+          <head>
+              <title>Project 9 - Ansible Docker</title>
+          </head>
+          <body>
+              <h1>Project 9 - Ansible + Docker</h1>
+              <h2>Automated Nginx Deployment</h2>
+              <p>Nginx container successfully deployed using Ansible and Docker.</p>
+              <p>Project 9 - Dheeraj Paramata</p>
+          </body>
+          </html>
+        dest: /tmp/index.html
+        mode: '0644'
+
+    - name: Run Nginx container
+      community.docker.docker_container:
+        name: project9-nginx
+        image: nginx:latest
+        state: started
+        restart_policy: unless-stopped
+        ports:
+          - "8080:80"
+        volumes:
+          - /tmp/index.html:/usr/share/nginx/html/index.html:ro
